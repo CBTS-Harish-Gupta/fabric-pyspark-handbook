@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Microsoft Fabric PySpark Handbook – Analytics Explained by Harish</title>
+<style>
+  :root {
+    --cream:      #F8F2E8;
+    --cream2:     #EFE8D8;
+    --gold-light: #D4AF37;
+    --gold:       #B8960C;
+    --gold-dark:  #8B6914;
+    --brown:      #4A3520;
+    --brown-dark: #2E2010;
+    --brown-mid:  #6B4E2A;
+    --bronze:     #CD7F32;
+    --silver-c:   #888888;
+    --card-bg:    #FFFFFF;
+    --card-bdr:   #DDD0B0;
+    --code-bg:    #2A1F0E;
+    --code-bdr:   #5C4A1E;
+    --muted:      #7A6545;
+    --text:       #2E2010;
+    --radius:     12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #2E2010 0%, #4A3520 40%, #6B4E2A 100%);
+    border-bottom: 3px solid var(--gold-light);
+    padding: 28px 32px 24px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+
+  /* ── LOGO AREA ── */
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .logo-svg { width: 70px; height: 70px; flex-shrink: 0; filter: drop-shadow(0 0 12px rgba(212,175,55,.4)); }
+  .brand-text h1 {
+    font-size: 1.4rem; font-weight: 800; letter-spacing: .04em;
+    background: linear-gradient(135deg, #F0D060, #D4AF37, #B8960C);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; line-height: 1.2;
+  }
+  .brand-text p { font-size: 0.78rem; color: #C9A840; letter-spacing: .12em; text-transform: uppercase; margin-top: 4px; }
+  .badge {
+    background: linear-gradient(135deg, #D4AF37, #8B6914);
+    color: var(--brown-dark); font-size: 0.72rem; font-weight: 700;
+    padding: 5px 14px; border-radius: 20px; letter-spacing: .06em;
+    box-shadow: 0 2px 8px rgba(184,150,12,.3);
+  }
+
+  /* ── SEARCH ── */
+  .search-outer { max-width: 1100px; margin: 24px auto 0; padding: 0 32px; position: relative; }
+  .search-icon { position: absolute; left: 48px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; pointer-events: none; }
+  .search-box {
+    width: 100%; padding: 12px 18px 12px 44px;
+    background: var(--card-bg); border: 1.5px solid var(--card-bdr); border-radius: var(--radius);
+    color: var(--text); font-size: 0.95rem; outline: none; transition: border-color .2s;
+    box-shadow: 0 2px 8px rgba(184,150,12,.08);
+  }
+  .search-box:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184,150,12,.15); }
+  .search-box::placeholder { color: var(--muted); }
+
+  /* ── TABS ── */
+  .tabs { max-width: 1100px; margin: 20px auto 0; padding: 0 32px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 8px 18px; border-radius: 8px; border: 1.5px solid var(--card-bdr);
+    background: var(--card-bg); color: var(--muted); font-size: 0.875rem; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .tab-btn:hover { border-color: var(--gold); color: var(--gold-dark); }
+  .tab-btn.active { background: linear-gradient(135deg, var(--gold-light), var(--gold-dark)); border-color: var(--gold); color: #fff; box-shadow: 0 2px 8px rgba(184,150,12,.25); }
+  .tab-btn.bronze-tab.active { background: linear-gradient(135deg, #E8963C, #A05C18); border-color: #CD7F32; }
+  .tab-btn.silver-tab.active { background: linear-gradient(135deg, #C0C0C0, #808080); border-color: #888; color: #fff; }
+  .tab-btn.gold-tab.active   { background: linear-gradient(135deg, #FFD700, #B8960C); border-color: var(--gold); color: var(--brown-dark); }
+
+  /* ── MAIN ── */
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 32px 60px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card-bg); border: 1.5px solid var(--card-bdr); border-radius: var(--radius);
+    overflow: hidden; transition: border-color .2s, transform .15s, box-shadow .2s;
+    box-shadow: 0 2px 8px rgba(139,105,20,.06);
+  }
+  .card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(184,150,12,.15); }
+  .card-header { padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--cream2); background: var(--cream); }
+  .card-title { font-size: 0.95rem; font-weight: 700; color: var(--brown); }
+  .card-body { padding: 14px 18px; background: #fff; }
+  .card-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+
+  /* ── LAYER BADGES ── */
+  .layer-tag { font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .layer-all      { background: rgba(184,150,12,.12); color: var(--gold-dark); border: 1px solid rgba(184,150,12,.3); }
+  .layer-bronze   { background: rgba(205,127,50,.12);  color: #8B4513;           border: 1px solid rgba(205,127,50,.4); }
+  .layer-silver   { background: rgba(136,136,136,.12); color: #555;              border: 1px solid rgba(136,136,136,.4); }
+  .layer-gold     { background: rgba(212,175,55,.15);  color: var(--gold-dark);  border: 1px solid rgba(184,150,12,.4); }
+  .layer-interview{ background: rgba(74,53,32,.1);     color: var(--brown);      border: 1px solid rgba(74,53,32,.3); }
+
+  /* ── CODE BLOCK ── */
+  .code-wrap { position: relative; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--code-bdr); border-radius: 8px;
+    padding: 12px 14px; font-size: 0.81rem; font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    overflow-x: auto; color: #E8D5A0; line-height: 1.65;
+  }
+  .keyword { color: #F0A060; }
+  .string  { color: #A8D080; }
+  .method  { color: #80C8F0; }
+  .param   { color: #F0D060; }
+  .comment { color: #806040; font-style: italic; }
+
+  .copy-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(212,175,55,.15); border: 1px solid rgba(212,175,55,.3); border-radius: 6px;
+    color: #C9A840; font-size: 0.72rem; padding: 4px 10px; cursor: pointer;
+    transition: all .2s; display: flex; align-items: center; gap: 4px;
+  }
+  .copy-btn:hover { background: var(--gold-light); border-color: var(--gold); color: var(--brown-dark); }
+  .copy-btn.copied { background: rgba(34,197,94,.15); border-color: #22c55e; color: #15803d; }
+
+  /* ── PIPELINE ── */
+  .pipeline-section { margin-bottom: 28px; }
+  .section-title { font-size: 1.05rem; font-weight: 700; color: var(--brown); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section-title::before { content: ''; display: block; width: 4px; height: 20px; background: linear-gradient(var(--gold-light), var(--gold-dark)); border-radius: 2px; }
+  .pipeline {
+    display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+    background: linear-gradient(135deg, var(--brown-dark), var(--brown));
+    border: 1.5px solid var(--gold-dark); border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .pipeline-step { display: flex; align-items: center; gap: 0; flex: 1; min-width: 90px; }
+  .step-box { flex: 1; text-align: center; padding: 12px 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; line-height: 1.3; }
+  .step-source   { background: rgba(212,175,55,.15); border: 1px solid rgba(212,175,55,.4); color: #E8C85A; }
+  .step-shortcut { background: rgba(212,175,55,.1);  border: 1px solid rgba(212,175,55,.3); color: #D4AF37; }
+  .step-bronze   { background: rgba(205,127,50,.2);  border: 1px solid rgba(205,127,50,.5); color: #E8963C; }
+  .step-silver   { background: rgba(192,192,192,.15);border: 1px solid rgba(192,192,192,.4);color: #D0D0D0; }
+  .step-wh       { background: rgba(212,175,55,.12); border: 1px solid rgba(212,175,55,.35);color: #C9A840; }
+  .step-pbi      { background: rgba(255,215,0,.15);  border: 1px solid rgba(255,215,0,.4);  color: #FFD700; }
+  .step-arrow    { color: var(--gold-dark); font-size: 1.1rem; padding: 0 6px; flex-shrink: 0; }
+
+  /* ── INTERVIEW ── */
+  .interview-section {
+    background: linear-gradient(135deg, var(--brown-dark), var(--brown));
+    border: 1.5px solid var(--gold-dark); border-radius: var(--radius);
+    padding: 20px 24px; margin-bottom: 28px;
+  }
+  .interview-section .section-title { color: var(--gold-light); }
+  .interview-section .section-title::before { background: linear-gradient(var(--gold-light), var(--gold-dark)); }
+  .cmd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cmd-chip {
+    background: rgba(212,175,55,.12); border: 1px solid rgba(212,175,55,.35);
+    color: #D4AF37; padding: 6px 14px; border-radius: 20px;
+    font-size: 0.8rem; font-family: 'Cascadia Code', monospace; cursor: pointer;
+    transition: all .2s;
+  }
+  .cmd-chip:hover { background: rgba(212,175,55,.28); color: #F0D060; }
+
+  /* ── QUIZ ── */
+  .quiz-section {
+    background: var(--card-bg); border: 1.5px solid var(--card-bdr); border-radius: var(--radius);
+    padding: 22px 26px; margin-bottom: 28px; box-shadow: 0 2px 8px rgba(139,105,20,.06);
+  }
+  .quiz-q { font-size: 0.95rem; font-weight: 700; color: var(--brown); margin-bottom: 14px; }
+  .quiz-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quiz-opt {
+    background: var(--cream); border: 1.5px solid var(--card-bdr); border-radius: 8px;
+    padding: 8px 16px; font-size: 0.81rem; cursor: pointer; transition: all .2s;
+    font-family: 'Cascadia Code', monospace; color: var(--brown);
+  }
+  .quiz-opt:hover { border-color: var(--gold); color: var(--gold-dark); background: rgba(184,150,12,.08); }
+  .quiz-opt.correct { background: rgba(34,197,94,.1); border-color: #16a34a; color: #15803d; }
+  .quiz-opt.wrong   { background: rgba(239,68,68,.1);  border-color: #dc2626;  color: #b91c1c; }
+  .quiz-feedback { margin-top: 10px; font-size: 0.85rem; min-height: 20px; color: var(--muted); }
+  .quiz-nav { margin-top: 14px; display: flex; gap: 10px; align-items: center; }
+  .quiz-nav button {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+    color: var(--brown-dark); border: none; border-radius: 8px;
+    padding: 9px 20px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    transition: opacity .2s; box-shadow: 0 2px 8px rgba(184,150,12,.25);
+  }
+  .quiz-nav button:hover { opacity: .85; }
+  .quiz-score { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+
+  /* ── DIVIDER ── */
+  .gold-divider { height: 1px; background: linear-gradient(to right, transparent, var(--gold-light), transparent); margin: 0 0 24px; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* ── HIDDEN ── */
+  .hidden { display: none !important; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 24px; font-size: 0.82rem; color: var(--muted);
+    border-top: 1px solid var(--cream2);
+    background: linear-gradient(135deg, var(--brown-dark), var(--brown));
+    color: #C9A840; letter-spacing: .04em;
+  }
+  footer span { color: var(--gold-light); font-weight: 700; }
+
+  @media (max-width: 600px) {
+    header { padding: 16px; }
+    .search-outer, main, .tabs { padding-left: 16px; padding-right: 16px; }
+    .pipeline { flex-direction: column; gap: 8px; }
+    .step-arrow { transform: rotate(90deg); }
+    .pipeline-step { width: 100%; }
+    .logo-svg { width: 52px; height: 52px; }
+    .brand-text h1 { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <!-- Inline SVG logo recreation -->
+      <svg class="logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#F0D060;stop-opacity:1"/>
+            <stop offset="50%" style="stop-color:#D4AF37;stop-opacity:1"/>
+            <stop offset="100%" style="stop-color:#6B4E10;stop-opacity:1"/>
+          </linearGradient>
+          <linearGradient id="darkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#4A3520;stop-opacity:1"/>
+            <stop offset="100%" style="stop-color:#2E2010;stop-opacity:1"/>
+          </linearGradient>
+          <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#D4AF37;stop-opacity:1"/>
+            <stop offset="60%" style="stop-color:#8B6914;stop-opacity:1"/>
+            <stop offset="100%" style="stop-color:#3D2B10;stop-opacity:1"/>
+          </linearGradient>
+        </defs>
+        <!-- Hexagon shield -->
+        <polygon points="60,8 100,30 100,74 60,96 20,74 20,30"
+          fill="none" stroke="url(#shieldGrad)" stroke-width="5" stroke-linejoin="round"/>
+        <!-- Bar chart bars inside hex -->
+        <rect x="34" y="58" width="10" height="22" rx="2" fill="url(#goldGrad)" opacity=".85"/>
+        <rect x="48" y="48" width="10" height="32" rx="2" fill="url(#goldGrad)" opacity=".9"/>
+        <rect x="62" y="40" width="10" height="40" rx="2" fill="url(#goldGrad)"/>
+        <rect x="76" y="52" width="10" height="28" rx="2" fill="url(#goldGrad)" opacity=".85"/>
+        <!-- Line graph over bars -->
+        <polyline points="39,58 53,46 67,38 81,50"
+          fill="none" stroke="#F5E080" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="39" cy="58" r="2.5" fill="#F5E080"/>
+        <circle cx="53" cy="46" r="2.5" fill="#F5E080"/>
+        <circle cx="67" cy="38" r="2.5" fill="#F5E080"/>
+        <circle cx="81" cy="50" r="2.5" fill="#F5E080"/>
+        <!-- Arrow shaft -->
+        <line x1="42" y1="88" x2="95" y2="18"
+          stroke="url(#shieldGrad)" stroke-width="6" stroke-linecap="round"/>
+        <!-- Arrow head -->
+        <polygon points="95,18 82,20 90,30"
+          fill="url(#goldGrad)"/>
+        <!-- Bottom curve accent -->
+        <path d="M30,88 Q60,108 90,88" fill="none" stroke="url(#shieldGrad)" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>ANALYTICS EXPLAINED BY HARISH</h1>
+        <p>Microsoft Fabric · PySpark · Bronze · Silver · Gold</p>
+      </div>
+    </div>
+    <div class="badge">Real-Time Code Handbook</div>
+  </div>
+</header>
+
+<!-- ── SEARCH ── -->
+<div class="search-outer">
+  <span class="search-icon">🔍</span>
+  <input class="search-box" id="searchBox" type="text" placeholder="Search commands… e.g. filter, join, overwrite, schema" oninput="filterCards()">
+</div>
+
+<!-- ── TABS ── -->
+<div class="tabs">
+  <button class="tab-btn active"        onclick="setTab('all',       this)">All</button>
+  <button class="tab-btn"               onclick="setTab('read',      this)">📥 Read & Display</button>
+  <button class="tab-btn"               onclick="setTab('transform', this)">⚙️ Transform</button>
+  <button class="tab-btn bronze-tab"    onclick="setTab('bronze',    this)">🟤 Bronze</button>
+  <button class="tab-btn silver-tab"    onclick="setTab('silver',    this)">⚪ Silver</button>
+  <button class="tab-btn gold-tab"      onclick="setTab('gold',      this)">🟡 Gold</button>
+  <button class="tab-btn"               onclick="setTab('interview', this)">🎯 Interview</button>
+  <button class="tab-btn"               onclick="setTab('quiz',      this)">🧠 Quiz Me</button>
+</div>
+
+<main>
+
+  <!-- PROJECT PIPELINE -->
+  <div class="pipeline-section" id="pipelineSection">
+    <div class="section-title">End-to-End Project Flow — Medallion Architecture</div>
+    <div class="pipeline">
+      <div class="pipeline-step"><div class="step-box step-source">📁<br>Source<br>Lakehouse</div></div>
+      <div class="step-arrow">→</div>
+      <div class="pipeline-step"><div class="step-box step-shortcut">🔗<br>Shortcut</div></div>
+      <div class="step-arrow">→</div>
+      <div class="pipeline-step"><div class="step-box step-bronze">🟤<br>Bronze<br>Raw</div></div>
+      <div class="step-arrow">→</div>
+      <div class="pipeline-step"><div class="step-box step-silver">⚪<br>Silver<br>Cleansed</div></div>
+      <div class="step-arrow">→</div>
+      <div class="pipeline-step"><div class="step-box step-wh">🏛️<br>Warehouse<br>Fact / Dim</div></div>
+      <div class="step-arrow">→</div>
+      <div class="pipeline-step"><div class="step-box step-pbi">📊<br>Power BI<br>Reports</div></div>
+    </div>
+  </div>
+
+  <!-- INTERVIEW COMMANDS -->
+  <div class="interview-section" id="interviewBanner">
+    <div class="section-title">🎯 Top Interview Commands</div>
+    <div class="cmd-chips">
+      <span class="cmd-chip">spark.read</span>
+      <span class="cmd-chip">spark.table</span>
+      <span class="cmd-chip">display()</span>
+      <span class="cmd-chip">withColumn()</span>
+      <span class="cmd-chip">filter()</span>
+      <span class="cmd-chip">join()</span>
+      <span class="cmd-chip">groupBy()</span>
+      <span class="cmd-chip">saveAsTable()</span>
+      <span class="cmd-chip">synapsesql()</span>
+      <span class="cmd-chip">dropDuplicates()</span>
+      <span class="cmd-chip">printSchema()</span>
+      <span class="cmd-chip">cast()</span>
+      <span class="cmd-chip">overwriteSchema</span>
+      <span class="cmd-chip">inferSchema</span>
+    </div>
+  </div>
+
+  <div class="gold-divider"></div>
+
+  <!-- QUIZ -->
+  <div class="quiz-section hidden" id="quizSection">
+    <div class="section-title">🧠 Quick Knowledge Check</div>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-options" id="quizOpts"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+    <div class="quiz-nav">
+      <button onclick="nextQuestion()">Next Question →</button>
+      <span class="quiz-score" id="quizScore"></span>
+    </div>
+  </div>
+
+  <!-- CARDS GRID -->
+  <div class="grid" id="cardGrid">
+
+    <!-- READ CSV -->
+    <div class="card" data-tags="read csv load files bronze">
+      <div class="card-header">
+        <div class="card-title">📥 Read CSV</div>
+        <span class="layer-tag layer-bronze">Bronze</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Load a CSV file from Fabric Lakehouse Files section into a DataFrame.</div>
+        <div class="code-wrap">
+          <pre><span class="method">df</span> = spark.read
+    .option(<span class="string">'header'</span>, <span class="string">'true'</span>)
+    .option(<span class="string">'inferSchema'</span>, <span class="string">'true'</span>)
+    .csv(<span class="string">'Files/customer/customer.csv'</span>)
+
+<span class="comment"># Read all CSVs in a folder</span>
+<span class="method">df</span> = spark.read
+    .option(<span class="string">'header'</span>, <span class="string">'true'</span>)
+    .option(<span class="string">'inferSchema'</span>, <span class="string">'true'</span>)
+    .csv(<span class="string">'Files/sales/'</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISPLAY DATA -->
+    <div class="card" data-tags="read display show data">
+      <div class="card-header">
+        <div class="card-title">👁️ Display Data</div>
+        <span class="layer-tag layer-all">All Layers</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Display DataFrame contents in Fabric Notebook as a rich interactive table.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Rich Fabric notebook display</span>
+display(df)
+
+<span class="comment"># Standard Spark show</span>
+df.show(<span class="param">10</span>)
+
+<span class="comment"># Show row count</span>
+df.count()</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- READ TABLE -->
+    <div class="card" data-tags="read table lakehouse delta">
+      <div class="card-header">
+        <div class="card-title">📋 Read Table</div>
+        <span class="layer-tag layer-all">All Layers</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Read an existing Delta table from the Lakehouse metastore.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Default schema</span>
+<span class="method">df</span> = spark.table(<span class="string">'bronze_customer'</span>)
+
+<span class="comment"># With schema qualifier</span>
+<span class="method">df</span> = spark.table(<span class="string">'sales.bronze_customer'</span>)
+
+<span class="comment"># Using SQL</span>
+<span class="method">df</span> = spark.sql(
+    <span class="string">"SELECT * FROM bronze_customer"</span>
+)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEMA -->
+    <div class="card" data-tags="schema printschema columns types">
+      <div class="card-header">
+        <div class="card-title">🗂️ Schema & Columns</div>
+        <span class="layer-tag layer-all">All Layers</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Inspect column names, data types and nullable flags.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Print schema tree</span>
+df.printSchema()
+
+<span class="comment"># List column names</span>
+df.columns
+
+<span class="comment"># Columns with types</span>
+df.dtypes</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REMOVE DUPLICATES -->
+    <div class="card" data-tags="transform deduplicate remove duplicates silver cleanse">
+      <div class="card-header">
+        <div class="card-title">🧹 Remove Duplicates</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Drop duplicate rows — a key step in Silver cleansing.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Deduplicate on one column</span>
+<span class="method">df</span> = df.dropDuplicates([<span class="string">'customer_id'</span>])
+
+<span class="comment"># Multiple columns</span>
+<span class="method">df</span> = df.dropDuplicates([
+    <span class="string">'customer_id'</span>, <span class="string">'order_date'</span>
+])
+
+<span class="comment"># Drop fully duplicate rows</span>
+<span class="method">df</span> = df.distinct()</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE COLUMN -->
+    <div class="card" data-tags="transform withcolumn create column concat">
+      <div class="card-header">
+        <div class="card-title">➕ Create Column</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Add a new derived column using withColumn.</div>
+        <div class="code-wrap">
+          <pre><span class="keyword">from</span> pyspark.sql.functions <span class="keyword">import</span> concat_ws, lit
+
+<span class="comment"># Combine first + last name</span>
+<span class="method">df</span> = df.withColumn(
+    <span class="string">'customer_name'</span>,
+    concat_ws(<span class="string">' '</span>, <span class="string">'first_name'</span>, <span class="string">'last_name'</span>)
+)
+<span class="comment"># Add a static value</span>
+<span class="method">df</span> = df.withColumn(<span class="string">'source'</span>, lit(<span class="string">'CSV'</span>))</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RENAME COLUMN -->
+    <div class="card" data-tags="transform rename column withcolumnrenamed">
+      <div class="card-header">
+        <div class="card-title">✏️ Rename Column</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Rename columns for standardisation and readability.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Single rename</span>
+<span class="method">df</span> = df.withColumnRenamed(
+    <span class="string">'phone1'</span>, <span class="string">'primary_phone'</span>
+)
+
+<span class="comment"># Chain multiple renames</span>
+<span class="method">df</span> = (df
+  .withColumnRenamed(<span class="string">'phone1'</span>, <span class="string">'primary_phone'</span>)
+  .withColumnRenamed(<span class="string">'addr'</span>, <span class="string">'address'</span>)
+)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER -->
+    <div class="card" data-tags="transform filter where condition silver">
+      <div class="card-header">
+        <div class="card-title">🔎 Filter Data</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Filter rows using column conditions or SQL-style expressions.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Column expression</span>
+<span class="method">df</span> = df.filter(df.customer_country == <span class="string">'USA'</span>)
+
+<span class="comment"># SQL string</span>
+<span class="method">df</span> = df.filter(<span class="string">"customer_country = 'USA'"</span>)
+
+<span class="comment"># Multiple conditions</span>
+<span class="method">df</span> = df.filter(
+    (df.country == <span class="string">'USA'</span>) &amp; (df.sales &gt; <span class="param">1000</span>)
+)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONVERT TYPES -->
+    <div class="card" data-tags="transform cast convert datatype type silver">
+      <div class="card-header">
+        <div class="card-title">🔄 Convert Data Types</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Cast columns to correct types — critical for numeric and date fields.</div>
+        <div class="code-wrap">
+          <pre><span class="keyword">from</span> pyspark.sql.functions <span class="keyword">import</span> col, to_date
+
+<span class="comment"># Cast to double</span>
+<span class="method">df</span> = df.withColumn(
+    <span class="string">'sales'</span>, col(<span class="string">'sales'</span>).cast(<span class="string">'double'</span>))
+
+<span class="comment"># Parse date string</span>
+<span class="method">df</span> = df.withColumn(<span class="string">'order_date'</span>,
+    to_date(col(<span class="string">'order_date'</span>), <span class="string">'yyyy-MM-dd'</span>))</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOIN -->
+    <div class="card" data-tags="transform join inner left right gold">
+      <div class="card-header">
+        <div class="card-title">🔗 Join DataFrames</div>
+        <span class="layer-tag layer-gold">Gold</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Combine DataFrames on a key column for fact table construction.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Inner join</span>
+<span class="method">df</span> = sales.join(customer,
+    <span class="string">'customer_id'</span>, <span class="string">'inner'</span>)
+
+<span class="comment"># Left join</span>
+<span class="method">df</span> = sales.join(customer,
+    <span class="string">'customer_id'</span>, <span class="string">'left'</span>)
+
+<span class="comment"># Multiple keys</span>
+<span class="method">df</span> = sales.join(customer,
+    [<span class="string">'customer_id'</span>, <span class="string">'region'</span>], <span class="string">'inner'</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGGREGATION -->
+    <div class="card" data-tags="transform aggregation groupby sum count gold">
+      <div class="card-header">
+        <div class="card-title">📊 Aggregation</div>
+        <span class="layer-tag layer-gold">Gold</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Group and aggregate data for reporting and Gold fact tables.</div>
+        <div class="code-wrap">
+          <pre><span class="keyword">from</span> pyspark.sql.functions <span class="keyword">import</span> sum, count, avg
+
+<span class="method">df</span> = df.groupBy(<span class="string">'country'</span>).agg(
+    sum(<span class="string">'sales'</span>).alias(<span class="string">'total_sales'</span>),
+    count(<span class="string">'order_id'</span>).alias(<span class="string">'order_count'</span>),
+    avg(<span class="string">'sales'</span>).alias(<span class="string">'avg_sales'</span>)
+)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BRONZE WRITE -->
+    <div class="card" data-tags="bronze write saveastable overwrite raw ingest">
+      <div class="card-header">
+        <div class="card-title">🟤 Bronze Layer Write</div>
+        <span class="layer-tag layer-bronze">Bronze</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Save raw ingested data to the Bronze Delta table. Always add overwriteSchema.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Bronze — raw ingest</span>
+raw_df.write
+    .mode(<span class="string">'overwrite'</span>)
+    .option(<span class="string">'overwriteSchema'</span>, <span class="string">'true'</span>)
+    .saveAsTable(<span class="string">'bronze_sales'</span>)
+
+<span class="comment"># With schema prefix</span>
+raw_df.write
+    .mode(<span class="string">'overwrite'</span>)
+    .option(<span class="string">'overwriteSchema'</span>, <span class="string">'true'</span>)
+    .saveAsTable(<span class="string">'sales.bronze_sales'</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SILVER WRITE -->
+    <div class="card" data-tags="silver write saveastable cleanse deduplicate standardize">
+      <div class="card-header">
+        <div class="card-title">⚪ Silver Layer Write</div>
+        <span class="layer-tag layer-silver">Silver</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Write cleansed, deduplicated, standardized data to the Silver table.</div>
+        <div class="code-wrap">
+          <pre><span class="keyword">from</span> pyspark.sql.functions <span class="keyword">import</span> col
+
+silver_df = (spark.table(<span class="string">'bronze_sales'</span>)
+  .dropDuplicates([<span class="string">'order_id'</span>])
+  .filter(col(<span class="string">'sales'</span>) &gt; <span class="param">0</span>)
+  .withColumn(<span class="string">'sales'</span>,
+      col(<span class="string">'sales'</span>).cast(<span class="string">'double'</span>))
+)
+silver_df.write.mode(<span class="string">'overwrite'</span>)
+    .option(<span class="string">'overwriteSchema'</span>, <span class="string">'true'</span>)
+    .saveAsTable(<span class="string">'silver_sales'</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GOLD / WAREHOUSE -->
+    <div class="card" data-tags="gold warehouse synapsesql fact dimension load">
+      <div class="card-header">
+        <div class="card-title">🟡 Gold / Warehouse Load</div>
+        <span class="layer-tag layer-gold">Gold</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Load fact and dimension tables into Fabric Warehouse for Power BI.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Full overwrite</span>
+df.write
+  .mode(<span class="string">'overwrite'</span>)
+  .synapsesql(<span class="string">'SalesDW.dbo.FactSales'</span>)
+
+<span class="comment"># Incremental append</span>
+df.write
+  .mode(<span class="string">'append'</span>)
+  .synapsesql(<span class="string">'SalesDW.dbo.FactSales'</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE SCHEMA -->
+    <div class="card" data-tags="schema create bronze silver gold">
+      <div class="card-header">
+        <div class="card-title">🗄️ Create Schema</div>
+        <span class="layer-tag layer-all">All Layers</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Create a Lakehouse schema. Enable Schemas in Lakehouse settings first.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Schema FIRST, then drop</span>
+spark.sql(<span class="string">"CREATE SCHEMA IF NOT EXISTS sales"</span>)
+spark.sql(<span class="string">"DROP TABLE IF EXISTS sales.bronze_sales"</span>)
+
+<span class="comment"># Verify</span>
+spark.sql(<span class="string">"SHOW SCHEMAS"</span>).show()
+spark.sql(<span class="string">"SHOW TABLES IN sales"</span>).show()</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DROP TABLE -->
+    <div class="card" data-tags="drop table delete schema">
+      <div class="card-header">
+        <div class="card-title">🗑️ Drop Table</div>
+        <span class="layer-tag layer-all">All Layers</span>
+      </div>
+      <div class="card-body">
+        <div class="card-desc">Remove table from metastore. Managed tables also delete underlying files.</div>
+        <div class="code-wrap">
+          <pre><span class="comment"># Safe drop</span>
+spark.sql(<span class="string">"DROP TABLE IF EXISTS bronze_sales"</span>)
+
+<span class="comment"># With schema</span>
+spark.sql(<span class="string">"DROP TABLE IF EXISTS sales.bronze_sales"</span>)
+
+<span class="comment"># Restore via Delta time travel</span>
+spark.sql(<span class="string">"""
+  RESTORE TABLE bronze_sales
+  TO VERSION AS OF 1
+"""</span>)</pre>
+          <button class="copy-btn" onclick="copyCode(this)">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <div class="empty-state hidden" id="emptyState">
+    <div class="icon">🔍</div>
+    <p>No commands match your search. Try a different keyword.</p>
+  </div>
+
+</main>
+
+<footer>
+  Crafted for students by <span>Analytics Explained by Harish</span> · Microsoft Fabric PySpark Handbook
+</footer>
+
+<script>
+// ── COPY ──
+function copyCode(btn) {
+  const text = btn.previousElementSibling.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── TABS ──
+let activeTab = 'all';
+function setTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const quizSec       = document.getElementById('quizSection');
+  const pipelineSec   = document.getElementById('pipelineSection');
+  const interviewBan  = document.getElementById('interviewBanner');
+  const grid          = document.getElementById('cardGrid');
+  const divider       = document.querySelector('.gold-divider');
+  if (tab === 'quiz') {
+    quizSec.classList.remove('hidden');
+    pipelineSec.classList.add('hidden');
+    interviewBan.classList.add('hidden');
+    grid.classList.add('hidden');
+    divider.classList.add('hidden');
+    document.getElementById('emptyState').classList.add('hidden');
+    initQuiz(); return;
+  }
+  quizSec.classList.add('hidden');
+  grid.classList.remove('hidden');
+  divider.classList.remove('hidden');
+  if (tab === 'interview') {
+    pipelineSec.classList.add('hidden');
+    interviewBan.classList.remove('hidden');
+  } else {
+    pipelineSec.classList.remove('hidden');
+    interviewBan.classList.toggle('hidden', tab !== 'all');
+  }
+  filterCards();
+}
+
+// ── SEARCH / FILTER ──
+function filterCards() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const cards = document.querySelectorAll('.card');
+  let visible = 0;
+  cards.forEach(card => {
+    const tags = card.dataset.tags || '';
+    const text = card.innerText.toLowerCase();
+    const matchSearch = !q || text.includes(q) || tags.includes(q);
+    let matchTab = true;
+    if (activeTab === 'read')      matchTab = tags.includes('read');
+    if (activeTab === 'transform') matchTab = tags.includes('transform');
+    if (activeTab === 'bronze')    matchTab = tags.includes('bronze');
+    if (activeTab === 'silver')    matchTab = tags.includes('silver');
+    if (activeTab === 'gold')      matchTab = tags.includes('gold');
+    if (activeTab === 'interview') matchTab = false;
+    const show = matchSearch && matchTab;
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  document.getElementById('emptyState').classList.toggle('hidden', visible > 0 || activeTab === 'interview');
+}
+
+// ── QUIZ ──
+const questions = [
+  { q: 'Which option prevents schema mismatch when overwriting a Delta table?',
+    opts: [".option('mergeSchema','true')", ".option('overwriteSchema','true')", ".option('forceSchema','true')", ".option('replaceSchema','true')"],
+    ans: 1, explain: "overwriteSchema: true tells Delta to replace the existing schema on overwrite." },
+  { q: 'What does inferSchema=true do when reading a CSV?',
+    opts: ['Reads only numeric columns', 'Auto-detects column data types', 'Creates an index on all columns', 'Merges duplicate columns'],
+    ans: 1, explain: "Without inferSchema, all columns default to StringType. inferSchema scans data to assign correct types." },
+  { q: 'In the medallion architecture, which layer handles cleansing & deduplication?',
+    opts: ['Bronze', 'Gold', 'Silver', 'Platinum'],
+    ans: 2, explain: "Silver is the cleansed layer — it applies deduplication, standardization, and business rules." },
+  { q: 'How do you load data into a Fabric Warehouse from PySpark?',
+    opts: ['df.write.saveAsTable()', 'df.write.synapsesql()', 'df.write.jdbc()', 'df.toPandas().to_sql()'],
+    ans: 1, explain: "synapsesql() is the Fabric connector method for writing to Warehouse tables." },
+  { q: 'Which command should come BEFORE DROP TABLE when using schemas?',
+    opts: ['CREATE TABLE', 'USE SCHEMA', 'CREATE SCHEMA IF NOT EXISTS', 'SHOW TABLES'],
+    ans: 2, explain: "You must ensure the schema exists before referencing it in DROP TABLE." },
+  { q: 'Which PySpark function combines first_name and last_name with a space?',
+    opts: ['col()', 'concat()', 'concat_ws()', 'merge()'],
+    ans: 2, explain: "concat_ws(separator, col1, col2) joins strings with a separator." },
+  { q: 'What does df.distinct() do?',
+    opts: ['Sorts the DataFrame', 'Drops rows with nulls', 'Removes fully duplicate rows', 'Returns column data types'],
+    ans: 2, explain: "distinct() removes rows where every column value is identical." },
+];
+let qIndex = 0, score = 0, answered = false;
+function initQuiz() { qIndex = 0; score = 0; answered = false; renderQuestion(); }
+function renderQuestion() {
+  answered = false;
+  const q = questions[qIndex];
+  document.getElementById('quizQ').textContent = `Q${qIndex+1}/${questions.length}: ${q.q}`;
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizScore').textContent = `Score: ${score}/${questions.length}`;
+  const optsEl = document.getElementById('quizOpts');
+  optsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt'; btn.textContent = opt;
+    btn.onclick = () => checkAnswer(i, btn);
+    optsEl.appendChild(btn);
+  });
+}
+function checkAnswer(i, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qIndex];
+  document.querySelectorAll('.quiz-opt')[q.ans].classList.add('correct');
+  if (i === q.ans) { score++; document.getElementById('quizFeedback').style.color = '#15803d'; }
+  else { btn.classList.add('wrong'); document.getElementById('quizFeedback').style.color = '#b91c1c'; }
+  document.getElementById('quizFeedback').textContent = (i === q.ans ? '✅ Correct! ' : '❌ Not quite. ') + q.explain;
+  document.getElementById('quizScore').textContent = `Score: ${score}/${questions.length}`;
+}
+function nextQuestion() {
+  if (qIndex < questions.length - 1) { qIndex++; renderQuestion(); }
+  else {
+    document.getElementById('quizQ').textContent = `🎉 Quiz complete! Final score: ${score}/${questions.length}`;
+    document.getElementById('quizOpts').innerHTML = '';
+    const fb = document.getElementById('quizFeedback');
+    fb.textContent = score >= 5 ? '🌟 Excellent — you are Fabric-ready!' : 'Keep practising — review the cheat sheet and try again!';
+    fb.style.color = score >= 5 ? '#B8960C' : '#6B4E2A';
+  }
+}
+</script>
+</body>
+</html>
